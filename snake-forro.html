@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>Cobra do Forró</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Righteous&family=Boogaloo&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    background: radial-gradient(ellipse at top, #2d1200 0%, #1a0800 60%, #0f0400 100%);
+    color: #fbbf24;
+    font-family: 'Boogaloo', cursive, sans-serif;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  /* Cordão de bandeirolas */
+  .bandeirolas {
+    width: 100%;
+    max-width: 600px;
+    height: 30px;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+  .bandeirolas::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #92400e 8%, #92400e 92%, transparent);
+  }
+  .flag {
+    width: 0;
+    height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: 14px solid;
+    margin: 0 2px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4));
+  }
+
+  /* Header */
+  header {
+    width: 100%;
+    max-width: 600px;
+    padding: 4px 16px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  h1 {
+    font-family: 'Righteous', cursive;
+    font-size: 2rem;
+    letter-spacing: 0.1em;
+    color: #facc15;
+    text-shadow:
+      2px 2px 0 #92400e,
+      4px 4px 0 #78350f,
+      0 0 20px rgba(250,204,21,0.3);
+    line-height: 1;
+  }
+
+  .score {
+    font-size: 1rem;
+    color: #fed7aa;
+    letter-spacing: 0.04em;
+  }
+  .score span {
+    color: #fb923c;
+    font-weight: 700;
+    font-size: 1.1em;
+  }
+
+  /* Board */
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 600px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 0 12px 8px;
+    min-height: 0;
+  }
+
+  .board-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-width: min(88vw, 56vh);
+    background: #3d1f00;
+    border-radius: 14px;
+    box-shadow:
+      0 0 0 3px #92400e,
+      0 0 0 5px #78350f,
+      0 10px 40px rgba(0,0,0,0.6),
+      inset 0 0 60px rgba(0,0,0,0.25);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  /* Overlay */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 4, 0, 0.9);
+    color: #fbbf24;
+    text-align: center;
+    padding: 20px;
+    gap: 8px;
+  }
+  .overlay.hidden { display: none; }
+
+  .overlay .big-emoji {
+    font-size: 3rem;
+    line-height: 1;
+    filter: drop-shadow(0 0 12px rgba(250,204,21,0.6));
+  }
+
+  .overlay h2 {
+    font-family: 'Righteous', cursive;
+    font-size: 1.7rem;
+    color: #facc15;
+    text-shadow: 2px 2px 0 #92400e;
+    letter-spacing: 0.05em;
+  }
+
+  .overlay p {
+    font-size: 0.9rem;
+    color: #fed7aa;
+    font-family: system-ui, sans-serif;
+    line-height: 1.4;
+  }
+
+  .overlay .sub-score {
+    font-size: 1.1rem;
+    color: #fb923c;
+    font-weight: 700;
+  }
+
+  .mini-bandeiras {
+    display: flex;
+    gap: 4px;
+    margin: 4px 0;
+  }
+  .mini-flag {
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 11px solid;
+  }
+
+  button.start-btn {
+    background: linear-gradient(180deg, #fb923c 0%, #c2410c 100%);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 12px 30px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    font-family: 'Righteous', cursive;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    box-shadow: 0 4px 0 #7c2d12, 0 6px 16px rgba(0,0,0,0.35);
+    margin-top: 4px;
+  }
+  button.start-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #7c2d12;
+  }
+
+  /* D-pad controls */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(3, 60px);
+    grid-template-rows: repeat(3, 60px);
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .controls button {
+    background: linear-gradient(180deg, #78350f 0%, #431407 100%);
+    color: #fbbf24;
+    border: 2px solid #92400e;
+    border-radius: 10px;
+    padding: 0;
+    font-size: 1.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 3px 0 #1a0800;
+  }
+  .controls button:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #1a0800;
+    background: linear-gradient(180deg, #92400e 0%, #78350f 100%);
+  }
+  .pad-up    { grid-column: 2; grid-row: 1; }
+  .pad-left  { grid-column: 1; grid-row: 2; }
+  .pad-right { grid-column: 3; grid-row: 2; }
+  .pad-down  { grid-column: 2; grid-row: 3; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .controls { display: none; }
+  }
+  @media (max-height: 640px) {
+    h1 { font-size: 1.4rem; }
+    header { padding: 2px 12px 2px; }
+    .bandeirolas { height: 22px; }
+    .controls {
+      grid-template-columns: repeat(3, 48px);
+      grid-template-rows: repeat(3, 48px);
+    }
+  }
+  @media (max-height: 500px) {
+    .bandeirolas { display: none; }
+    h1 { font-size: 1.1rem; }
+    .score { font-size: 0.85rem; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="bandeirolas" id="bandeirolas"></div>
+
+  <header>
+    <h1>🪗 COBRA DO FORRÓ</h1>
+    <div class="score">Pontos: <span id="score">0</span> &nbsp;·&nbsp; Recorde: <span id="best">0</span></div>
+  </header>
+
+  <main>
+    <div class="board-wrap">
+      <canvas id="board"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="big-emoji">🐍</div>
+        <h2 id="overlayTitle">Cobra do Forró</h2>
+        <p id="overlayText">Swipe ou use as setas pra arrastar o baião!</p>
+        <div class="mini-bandeiras" id="miniBandeiras"></div>
+        <button class="start-btn" id="startBtn">Vamos Dançar! 💃</button>
+      </div>
+    </div>
+
+    <div class="controls" aria-label="Controles direcionais">
+      <button class="pad-up"    data-dir="up"    aria-label="Cima">▲</button>
+      <button class="pad-left"  data-dir="left"  aria-label="Esquerda">◀</button>
+      <button class="pad-right" data-dir="right" aria-label="Direita">▶</button>
+      <button class="pad-down"  data-dir="down"  aria-label="Baixo">▼</button>
+    </div>
+  </main>
+
+<script>
+(() => {
+  // --- Bandeirolas decorativas ---
+  const FLAG_COLORS = ['#ef4444','#facc15','#22c55e','#f97316','#a855f7','#3b82f6','#ec4899','#facc15','#ef4444','#22c55e'];
+  const bando = document.getElementById('bandeirolas');
+  for (let i = 0; i < 32; i++) {
+    const f = document.createElement('div');
+    f.className = 'flag';
+    f.style.borderTopColor = FLAG_COLORS[i % FLAG_COLORS.length];
+    bando.appendChild(f);
+  }
+  const mini = document.getElementById('miniBandeiras');
+  for (let i = 0; i < 8; i++) {
+    const f = document.createElement('div');
+    f.className = 'mini-flag';
+    f.style.borderTopColor = FLAG_COLORS[i % FLAG_COLORS.length];
+    mini.appendChild(f);
+  }
+
+  // --- Game setup ---
+  const canvas  = document.getElementById('board');
+  const ctx     = canvas.getContext('2d');
+  const scoreEl = document.getElementById('score');
+  const bestEl  = document.getElementById('best');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayText  = document.getElementById('overlayText');
+  const startBtn = document.getElementById('startBtn');
+
+  const GRID = 20;
+  let cell = 20;
+  let snake, dir, nextDir, food, score, best, ticker, running, speed;
+  let foodColorIdx = 0;
+  let eatAnim = 0; // frames to show eat flash
+
+  const FOOD_COLORS  = ['#ef4444','#facc15','#f97316','#22c55e','#a855f7','#ec4899'];
+  const FOOD_SHAPES  = ['star','circle','diamond','star','circle','star'];
+
+  best = parseInt(localStorage.getItem('forro-snake-best') || '0', 10);
+  bestEl.textContent = best;
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const size = Math.floor(Math.min(rect.width, rect.height));
+    const dpr  = window.devicePixelRatio || 1;
+    canvas.width  = size * dpr;
+    canvas.height = size * dpr;
+    cell = (size * dpr) / GRID;
+    if (food) draw();
+  }
+
+  function reset() {
+    snake = [{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+    dir     = {x:1, y:0};
+    nextDir = {x:1, y:0};
+    score   = 0;
+    speed   = 145;
+    foodColorIdx = 0;
+    eatAnim = 0;
+    placeFood();
+    scoreEl.textContent = 0;
+  }
+
+  function placeFood() {
+    let f;
+    do {
+      f = { x: Math.floor(Math.random() * GRID), y: Math.floor(Math.random() * GRID) };
+    } while (snake.some(s => s.x === f.x && s.y === f.y));
+    food = f;
+  }
+
+  function step() {
+    dir = nextDir;
+    const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+    if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID) return gameOver();
+    if (snake.some(s => s.x === head.x && s.y === head.y)) return gameOver();
+
+    snake.unshift(head);
+
+    if (head.x === food.x && head.y === food.y) {
+      score++;
+      scoreEl.textContent = score;
+      if (score > best) {
+        best = score;
+        bestEl.textContent = best;
+        localStorage.setItem('forro-snake-best', best);
+      }
+      foodColorIdx = (foodColorIdx + 1) % FOOD_COLORS.length;
+      eatAnim = 4;
+      placeFood();
+      if (speed > 65) speed -= 3;
+      restartTicker();
+    } else {
+      snake.pop();
+    }
+    if (eatAnim > 0) eatAnim--;
+    draw();
+  }
+
+  function draw() {
+    const W = canvas.width;
+    const H = canvas.height;
+
+    // Background
+    ctx.fillStyle = '#3b1c00';
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle warm grid
+    ctx.strokeStyle = 'rgba(146,64,14,0.22)';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i <= GRID; i++) {
+      ctx.beginPath(); ctx.moveTo(i * cell, 0);    ctx.lineTo(i * cell, H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i * cell);    ctx.lineTo(W, i * cell); ctx.stroke();
+    }
+
+    // --- Food ---
+    const fc    = FOOD_COLORS[foodColorIdx];
+    const shape = FOOD_SHAPES[foodColorIdx];
+    const fx = food.x * cell + cell / 2;
+    const fy = food.y * cell + cell / 2;
+    const fr = cell * (eatAnim > 0 ? 0.44 : 0.36);
+
+    ctx.save();
+    ctx.shadowColor = fc;
+    ctx.shadowBlur  = cell * 0.7;
+    ctx.fillStyle   = fc;
+    if (shape === 'star') {
+      drawStar(ctx, fx, fy, 5, fr, fr * 0.42);
+    } else if (shape === 'diamond') {
+      ctx.beginPath();
+      ctx.moveTo(fx,      fy - fr);
+      ctx.lineTo(fx + fr, fy);
+      ctx.lineTo(fx,      fy + fr);
+      ctx.lineTo(fx - fr, fy);
+      ctx.closePath();
+    } else {
+      ctx.beginPath();
+      ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.restore();
+
+    // --- Snake ---
+    snake.forEach((s, i) => {
+      const isHead = i === 0;
+      const t = i / Math.max(snake.length - 1, 1);
+
+      ctx.save();
+      if (isHead) {
+        // Bright yellow head with glow
+        ctx.fillStyle  = '#facc15';
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur  = cell * 0.5;
+      } else {
+        // Gradient: orange → deep red-orange toward tail
+        const r = Math.round(251 - t * 80);
+        const g = Math.round(146 - t * 110);
+        const b = Math.round(60  - t * 45);
+        ctx.fillStyle = `rgb(${Math.max(r,0)},${Math.max(g,0)},${Math.max(b,0)})`;
+      }
+
+      const pad = cell * 0.1;
+      const rad = isHead ? cell * 0.3 : cell * 0.22;
+      roundRect(ctx, s.x * cell + pad, s.y * cell + pad, cell - pad * 2, cell - pad * 2, rad);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // --- Eyes on head ---
+    if (snake.length > 0) {
+      const h  = snake[0];
+      const hx = h.x * cell;
+      const hy = h.y * cell;
+      const er = cell * 0.09;
+      let e1, e2;
+      if      (dir.x ===  1) { e1={x:.75,y:.28}; e2={x:.75,y:.72}; }
+      else if (dir.x === -1) { e1={x:.25,y:.28}; e2={x:.25,y:.72}; }
+      else if (dir.y === -1) { e1={x:.28,y:.25}; e2={x:.72,y:.25}; }
+      else                   { e1={x:.28,y:.75}; e2={x:.72,y:.75}; }
+
+      ctx.fillStyle = '#1a0800';
+      ctx.beginPath(); ctx.arc(hx + e1.x*cell, hy + e1.y*cell, er, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(hx + e2.x*cell, hy + e2.y*cell, er, 0, Math.PI*2); ctx.fill();
+
+      // Tongue
+      if (dir.x !== 0 || dir.y !== 0) {
+        const tx0 = hx + (dir.x===1 ? 0.9 : dir.x===-1 ? 0.1 : 0.5) * cell;
+        const ty0 = hy + (dir.y===1 ? 0.9 : dir.y===-1 ? 0.1 : 0.5) * cell;
+        const tdx = dir.x * cell * 0.22;
+        const tdy = dir.y * cell * 0.22;
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth   = er * 0.9;
+        ctx.lineCap     = 'round';
+        ctx.beginPath();
+        ctx.moveTo(tx0, ty0);
+        ctx.lineTo(tx0 + tdx * 0.5, ty0 + tdy * 0.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(tx0 + tdx * 0.5, ty0 + tdy * 0.5);
+        ctx.lineTo(tx0 + tdx + (dir.y !== 0 ? cell*0.08 : 0), ty0 + tdy + (dir.x !== 0 ? cell*0.08 : 0));
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(tx0 + tdx * 0.5, ty0 + tdy * 0.5);
+        ctx.lineTo(tx0 + tdx - (dir.y !== 0 ? cell*0.08 : 0), ty0 + tdy - (dir.x !== 0 ? cell*0.08 : 0));
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawStar(ctx, cx, cy, spikes, outerR, innerR) {
+    let rot = (Math.PI / 2) * 3;
+    const s = Math.PI / spikes;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - outerR);
+    for (let i = 0; i < spikes; i++) {
+      ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR); rot += s;
+      ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR); rot += s;
+    }
+    ctx.closePath();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x+w, y,   x+w, y+h, r);
+    ctx.arcTo(x+w, y+h, x,   y+h, r);
+    ctx.arcTo(x,   y+h, x,   y,   r);
+    ctx.arcTo(x,   y,   x+w, y,   r);
+    ctx.closePath();
+  }
+
+  function restartTicker() {
+    clearInterval(ticker);
+    ticker = setInterval(step, speed);
+  }
+
+  function start() {
+    reset();
+    overlay.classList.add('hidden');
+    running = true;
+    restartTicker();
+    draw();
+  }
+
+  const GAME_OVER_MSGS = [
+    'Acabou a festa! 🎉',
+    'Ai, pisou errado! 🕺',
+    'Fim de Forró! 🪗',
+    'A cobra parou de dançar! 💃',
+  ];
+
+  function gameOver() {
+    clearInterval(ticker);
+    running = false;
+    const msg = GAME_OVER_MSGS[Math.floor(Math.random() * GAME_OVER_MSGS.length)];
+    overlayTitle.textContent = msg;
+    overlayText.innerHTML = `Você dançou <strong style="color:#fb923c">${score}</strong> passo${score !== 1 ? 's' : ''}!`;
+    startBtn.textContent = 'Dançar de Novo! 🎶';
+    overlay.classList.remove('hidden');
+  }
+
+  function setDir(nx, ny) {
+    if (!running) return;
+    if (snake.length > 1 && nx === -dir.x && ny === -dir.y) return;
+    nextDir = { x: nx, y: ny };
+  }
+
+  document.addEventListener('keydown', e => {
+    const k = e.key;
+    if      (k === 'ArrowUp'    || k === 'w') { setDir(0, -1); e.preventDefault(); }
+    else if (k === 'ArrowDown'  || k === 's') { setDir(0,  1); e.preventDefault(); }
+    else if (k === 'ArrowLeft'  || k === 'a') { setDir(-1, 0); e.preventDefault(); }
+    else if (k === 'ArrowRight' || k === 'd') { setDir( 1, 0); e.preventDefault(); }
+  });
+
+  document.querySelectorAll('.controls button').forEach(b => {
+    const handler = e => {
+      e.preventDefault();
+      const d = b.dataset.dir;
+      if (d === 'up')    setDir(0, -1);
+      if (d === 'down')  setDir(0,  1);
+      if (d === 'left')  setDir(-1, 0);
+      if (d === 'right') setDir( 1, 0);
+    };
+    b.addEventListener('touchstart', handler, { passive: false });
+    b.addEventListener('click', handler);
+  });
+
+  let touchStart = null;
+  canvas.addEventListener('touchstart', e => {
+    touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { passive: true });
+  canvas.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('touchend', e => {
+    if (!touchStart) return;
+    const t  = e.changedTouches[0];
+    const dx = t.clientX - touchStart.x;
+    const dy = t.clientY - touchStart.y;
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (Math.max(ax, ay) < 20) return;
+    if (ax > ay) setDir(dx > 0 ? 1 : -1, 0);
+    else         setDir(0, dy > 0 ? 1 : -1);
+    touchStart = null;
+  }, { passive: true });
+
+  startBtn.addEventListener('click', start);
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', resize);
+
+  reset();
+  resize();
+})();
+</script>
+</body>
+</html>
